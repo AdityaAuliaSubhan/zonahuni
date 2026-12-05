@@ -1,118 +1,417 @@
 <!doctype html>
 <html lang="id">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#173a2c" />
-  <meta name="robots" content="noindex,nofollow" />
-  <title>Admin — ZonaHuni</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="assets/css/admin.css" />
-</head>
-<body>
-  <main class="admin-shell">
-    <section class="auth-screen" id="authScreen" aria-labelledby="loginTitle">
-      <a class="admin-brand" href="index.html" aria-label="ZonaHuni, kembali ke beranda">
-        <img class="admin-brand-emblem" src="assets/images/zonahuni-emblem.png" alt="" />
-        <span class="admin-brand-copy"><span class="brand-name">Zona<em>Huni</em></span><small>ADMINISTRATION</small></span>
-      </a>
-      <div class="auth-card">
-        <p class="eyebrow">AREA PENGELOLA</p>
-        <h1 id="loginTitle">Masuk ke dashboard.</h1>
-        <p class="muted">Gunakan akun admin ZonaHuni yang dibuat melalui Supabase Dashboard.</p>
-        <p class="form-message" id="configMessage" role="status"></p>
-        <form id="loginForm" class="stack-form">
-          <label>Email admin<input id="loginEmail" type="email" autocomplete="username" required placeholder="admin@email.com" /></label>
-          <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan password" /></label>
-          <button class="button primary" type="submit">Masuk <span aria-hidden="true">↗</span></button>
-          <p class="form-message" id="loginMessage" role="status"></p>
-        </form>
-        <p class="auth-foot"><a href="index.html">← Kembali ke website ZonaHuni</a></p>
-      </div>
-      <p class="auth-note">Akses terbatas untuk admin terdaftar. Pendaftaran publik tidak tersedia.</p>
-    </section>
-
-    <section class="dashboard is-hidden" id="dashboardScreen">
-      <aside class="sidebar">
-        <a class="admin-brand" href="index.html" aria-label="ZonaHuni, kembali ke beranda">
-        <img class="admin-brand-emblem" src="assets/images/zonahuni-emblem.png" alt="" />
-        <span class="admin-brand-copy"><span class="brand-name">Zona<em>Huni</em></span><small>ADMINISTRATION</small></span>
-      </a>
-        <nav class="side-nav" aria-label="Menu dashboard">
-          <button class="nav-item active" data-view="overview"><span>▦</span>Dashboard</button>
-          <button class="nav-item" data-view="photos"><span>▧</span>Dokumentasi Foto</button>
-          <button class="nav-item" data-view="spatial"><span>⌖</span>Data Spasial</button>
-          <button class="nav-item" data-view="gallery"><span>▤</span>Galeri Kawasan</button>
-          <button class="nav-item" data-view="activity"><span>◷</span>Riwayat Aktivitas</button>
-        </nav>
-        <div class="sidebar-bottom">
-          <div class="account-chip"><span class="avatar" id="avatarInitial">A</span><span><b id="adminName">Admin</b><small>Administrator</small></span></div>
-          <button class="logout-button" id="logoutButton">Keluar ↗</button>
-          <a class="back-link" href="index.html">← Lihat website</a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#173a2c" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Admin — ZonaHuni</title>
+    <link
+      rel="icon"
+      type="image/png"
+      href="assets/images/zonahuni-emblem.png"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Sora:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="assets/css/admin.css" />
+  </head>
+  <body>
+    <main class="admin-shell">
+      <section class="auth-screen" id="authScreen" aria-labelledby="loginTitle">
+        <a
+          class="admin-brand"
+          href="index.html"
+          aria-label="ZonaHuni, kembali ke beranda"
+        >
+          <img
+            class="admin-brand-emblem"
+            src="assets/images/zonahuni-emblem.png"
+            alt=""
+          />
+          <span class="admin-brand-copy"
+            ><span class="brand-name">Zona<em>Huni</em></span
+            ><small>ADMINISTRATION</small></span
+          >
+        </a>
+        <div class="auth-card">
+          <p class="eyebrow">AREA PENGELOLA</p>
+          <h1 id="loginTitle">Masuk ke dashboard.</h1>
+          <p class="muted">
+            Gunakan akun admin ZonaHuni yang dibuat melalui Supabase Dashboard.
+          </p>
+          <p class="form-message" id="configMessage" role="status"></p>
+          <form id="loginForm" class="stack-form">
+            <label
+              >Email admin<input
+                id="loginEmail"
+                type="email"
+                autocomplete="username"
+                required
+                placeholder="admin@email.com"
+            /></label>
+            <label
+              >Password<input
+                id="loginPassword"
+                type="password"
+                autocomplete="current-password"
+                required
+                placeholder="Masukkan password"
+            /></label>
+            <button class="button primary" type="submit">
+              Masuk <span aria-hidden="true">↗</span>
+            </button>
+            <p class="form-message" id="loginMessage" role="status"></p>
+          </form>
+          <p class="auth-foot">
+            <a href="index.html">← Kembali ke website ZonaHuni</a>
+          </p>
         </div>
-      </aside>
+        <p class="auth-note">
+          Akses terbatas untuk admin terdaftar. Pendaftaran publik tidak
+          tersedia.
+        </p>
+      </section>
 
-      <div class="main-column">
-        <header class="topbar"><div><span class="eyebrow">ZONAHUNI / ADMIN</span><h1 id="pageTitle">Dashboard</h1></div><div class="topbar-right"><span class="live-indicator">● Terhubung</span><span class="date-label" id="todayLabel"></span></div></header>
-        <div class="config-warning is-hidden" id="dataWarning" role="status"></div>
-
-        <section class="view active" id="view-overview">
-          <div class="welcome-row"><div><h2>Ringkasan pengelolaan</h2><p class="muted">Data aktual dari GeoJSON dan metadata dokumentasi.</p></div><button class="button subtle" id="refreshOverview">↻ Perbarui data</button></div>
-          <div class="stat-grid">
-            <article class="stat-card"><span>Total fasilitas</span><strong id="statFacilities">—</strong><small>Dari Titik_Fasilitas</small></article>
-            <article class="stat-card"><span>Jaringan jalan</span><strong id="statRoads">—</strong><small>Dari Jaringan_Jalan</small></article>
-            <article class="stat-card"><span>Foto tersedia</span><strong id="statPhotos">—</strong><small>Metadata foto aktif</small></article>
-            <article class="stat-card"><span>Objek belum difoto</span><strong id="statMissing">—</strong><small>Fasilitas dan jalan</small></article>
+      <section class="dashboard is-hidden" id="dashboardScreen">
+        <aside class="sidebar">
+          <a
+            class="admin-brand"
+            href="index.html"
+            aria-label="ZonaHuni, kembali ke beranda"
+          >
+            <img
+              class="admin-brand-emblem"
+              src="assets/images/zonahuni-emblem.png"
+              alt=""
+            />
+            <span class="admin-brand-copy"
+              ><span class="brand-name">Zona<em>Huni</em></span
+              ><small>ADMINISTRATION</small></span
+            >
+          </a>
+          <nav class="side-nav" aria-label="Menu dashboard">
+            <button class="nav-item active" data-view="overview">
+              <span>▦</span>Dashboard
+            </button>
+            <button class="nav-item" data-view="photos">
+              <span>▧</span>Dokumentasi Foto
+            </button>
+            <button class="nav-item" data-view="spatial">
+              <span>⌖</span>Data Spasial
+            </button>
+            <button class="nav-item" data-view="gallery">
+              <span>▤</span>Galeri Kawasan
+            </button>
+            <button class="nav-item" data-view="activity">
+              <span>◷</span>Riwayat Aktivitas
+            </button>
+          </nav>
+          <div class="sidebar-bottom">
+            <div class="account-chip">
+              <span class="avatar" id="avatarInitial">A</span
+              ><span
+                ><b id="adminName">Admin</b><small>Administrator</small></span
+              >
+            </div>
+            <button class="logout-button" id="logoutButton">Keluar ↗</button>
+            <a class="back-link" href="index.html">← Lihat website</a>
           </div>
-          <div class="content-grid">
-            <article class="panel-card"><div class="panel-title"><div><h3>Status dokumentasi</h3><p class="muted">Perbandingan objek yang sudah dan belum memiliki foto.</p></div></div><div class="progress-summary"><div class="progress-track"><i id="photoProgress"></i></div><div class="progress-meta"><b id="photoProgressLabel">—</b><span id="photoProgressCount">Memuat...</span></div></div><div class="mini-stats"><div><b id="facilityPhotoCount">—</b><span>Fasilitas terdokumentasi</span></div><div><b id="roadPhotoCount">—</b><span>Jalan terdokumentasi</span></div></div></article>
-            <article class="panel-card"><div class="panel-title"><div><h3>Aktivitas terbaru</h3><p class="muted">Perubahan dokumentasi terakhir.</p></div><button class="text-link" data-go="activity">Lihat semua →</button></div><div id="recentActivity" class="activity-list"><p class="empty-state">Memuat aktivitas...</p></div></article>
-          </div>
-          <div class="panel-card source-note"><b>Data spasial bersifat read-only.</b><span>Admin tidak dapat mengubah titik, garis, polygon, FID, koordinat, atau atribut sumber. Pembaruan GeoJSON dilakukan developer melalui proses terpisah.</span></div>
-        </section>
+        </aside>
 
-        <section class="view" id="view-photos">
-          <div class="section-intro"><div><h2>Peta dokumentasi foto</h2><p class="muted">Pilih marker fasilitas atau ruas jalan untuk mengelola fotonya.</p></div><div class="map-photo-count" id="mapPhotoCount">Memuat objek...</div></div>
-          <div class="photo-map-toolbar">
-            <input id="photoSearch" type="search" placeholder="Cari nama objek atau FID..." />
-            <select id="photoType"><option value="all">Semua jenis objek</option><option value="facility">Fasilitas</option><option value="road">Jaringan jalan</option></select>
-            <select id="photoStatus"><option value="all">Semua status</option><option value="documented">Sudah ada foto</option><option value="missing">Belum ada foto</option></select>
-            <select id="photoRegion"><option value="all">Semua kawasan</option></select><button class="button secondary photo-filter-reset" id="resetPhotoFilters" type="button">Reset filter</button>
-          </div>
-          <div class="photo-map-layout">
-            <div class="photo-map-card"><div id="photoAdminMap" aria-label="Peta lokasi fasilitas dan jaringan jalan"></div></div>
-            <aside class="photo-detail-panel" id="photoDetailPanel"><div class="photo-detail-empty"><span class="detail-pin">⌖</span><h3>Pilih objek pada peta</h3><p>Informasi objek dan formulir dokumentasi akan tampil di sini.</p></div></aside>
-          </div>
-          <p class="table-footnote">Format JPG, JPEG, PNG, WebP · Maksimal 10 MB · Satu foto aktif per objek. Data spasial tetap read-only.</p>
-        </section>
+        <div class="main-column">
+          <header class="topbar">
+            <div>
+              <span class="eyebrow">ZONAHUNI / ADMIN</span>
+              <h1 id="pageTitle">Dashboard</h1>
+            </div>
+            <div class="topbar-right">
+              <span class="live-indicator">● Terhubung</span
+              ><span class="date-label" id="todayLabel"></span>
+            </div>
+          </header>
+          <div
+            class="config-warning is-hidden"
+            id="dataWarning"
+            role="status"
+          ></div>
 
-        <section class="view" id="view-spatial">
-          <div class="section-intro"><div><h2>Data spasial</h2><p class="muted">Daftar objek sumber. Halaman ini hanya untuk melihat dan mencari.</p></div><span class="readonly-pill">◉ READ ONLY</span></div>
-          <div class="toolbar"><input id="spatialSearch" type="search" placeholder="Cari FID, nama objek, atau atribut..." /><select id="spatialType"><option value="all">Semua layer</option><option value="facility">Titik fasilitas</option><option value="road">Jaringan jalan</option><option value="polygon">Polygon kawasan</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Identitas composite</th><th>Nama / atribut utama</th><th>Geometri</th><th>Layer sumber</th><th>Dokumentasi</th></tr></thead><tbody id="spatialTableBody"><tr><td colspan="5" class="empty-state">Memuat data...</td></tr></tbody></table></div>
-          <p class="table-footnote">Tidak tersedia aksi tambah, edit, atau hapus objek spasial.</p>
-        </section>
+          <section class="view active" id="view-overview">
+            <div class="welcome-row">
+              <div>
+                <h2>Ringkasan pengelolaan</h2>
+                <p class="muted">
+                  Data aktual dari GeoJSON dan metadata dokumentasi.
+                </p>
+              </div>
+              <button class="button subtle" id="refreshOverview">
+                ↻ Perbarui data
+              </button>
+            </div>
+            <div class="stat-grid">
+              <article class="stat-card">
+                <span>Total fasilitas</span
+                ><strong id="statFacilities">—</strong
+                ><small>Dari Titik_Fasilitas</small>
+              </article>
+              <article class="stat-card">
+                <span>Jaringan jalan</span><strong id="statRoads">—</strong
+                ><small>Dari Jaringan_Jalan</small>
+              </article>
+              <article class="stat-card">
+                <span>Foto tersedia</span><strong id="statPhotos">—</strong
+                ><small>Metadata foto aktif</small>
+              </article>
+              <article class="stat-card">
+                <span>Objek belum difoto</span
+                ><strong id="statMissing">—</strong
+                ><small>Fasilitas dan jalan</small>
+              </article>
+            </div>
+            <div class="content-grid">
+              <article class="panel-card">
+                <div class="panel-title">
+                  <div>
+                    <h3>Status dokumentasi</h3>
+                    <p class="muted">
+                      Perbandingan objek yang sudah dan belum memiliki foto.
+                    </p>
+                  </div>
+                </div>
+                <div class="progress-summary">
+                  <div class="progress-track"><i id="photoProgress"></i></div>
+                  <div class="progress-meta">
+                    <b id="photoProgressLabel">—</b
+                    ><span id="photoProgressCount">Memuat...</span>
+                  </div>
+                </div>
+                <div class="mini-stats">
+                  <div>
+                    <b id="facilityPhotoCount">—</b
+                    ><span>Fasilitas terdokumentasi</span>
+                  </div>
+                  <div>
+                    <b id="roadPhotoCount">—</b
+                    ><span>Jalan terdokumentasi</span>
+                  </div>
+                </div>
+              </article>
+              <article class="panel-card">
+                <div class="panel-title">
+                  <div>
+                    <h3>Aktivitas terbaru</h3>
+                    <p class="muted">Perubahan dokumentasi terakhir.</p>
+                  </div>
+                  <button class="text-link" data-go="activity">
+                    Lihat semua →
+                  </button>
+                </div>
+                <div id="recentActivity" class="activity-list">
+                  <p class="empty-state">Memuat aktivitas...</p>
+                </div>
+              </article>
+            </div>
+            <div class="panel-card source-note">
+              <b>Data spasial bersifat read-only.</b
+              ><span
+                >Admin tidak dapat mengubah titik, garis, polygon, FID,
+                koordinat, atau atribut sumber. Pembaruan GeoJSON dilakukan
+                developer melalui proses terpisah.</span
+              >
+            </div>
+          </section>
 
-        <section class="view" id="view-gallery">
-          <div class="section-intro"><div><h2>Galeri per kawasan</h2><p class="muted">Fasilitas di dalam polygon dan jalan yang beririsan (intersects).</p></div></div>
-          <div class="gallery-select"><label for="galleryRegion">Pilih kawasan</label><select id="galleryRegion"><option value="">Pilih polygon kawasan</option></select></div>
-          <div id="regionGallery" class="gallery-grid"><p class="empty-state">Pilih kawasan untuk menampilkan dokumentasi.</p></div>
-        </section>
+          <section class="view" id="view-photos">
+            <div class="section-intro">
+              <div>
+                <h2>Peta dokumentasi foto</h2>
+                <p class="muted">
+                  Pilih marker fasilitas atau ruas jalan untuk mengelola
+                  fotonya.
+                </p>
+              </div>
+              <div class="map-photo-count" id="mapPhotoCount">
+                Memuat objek...
+              </div>
+            </div>
+            <div class="photo-map-toolbar">
+              <input
+                id="photoSearch"
+                type="search"
+                placeholder="Cari nama objek atau FID..."
+              />
+              <select id="photoType">
+                <option value="all">Semua jenis objek</option>
+                <option value="facility">Fasilitas</option>
+                <option value="road">Jaringan jalan</option>
+              </select>
+              <select id="photoStatus">
+                <option value="all">Semua status</option>
+                <option value="documented">Sudah ada foto</option>
+                <option value="missing">Belum ada foto</option>
+              </select>
+              <select id="photoRegion">
+                <option value="all">Semua kawasan</option></select
+              ><button
+                class="button secondary photo-filter-reset"
+                id="resetPhotoFilters"
+                type="button"
+              >
+                Reset filter
+              </button>
+            </div>
+            <div class="photo-map-layout">
+              <div class="photo-map-card">
+                <div
+                  id="photoAdminMap"
+                  aria-label="Peta lokasi fasilitas dan jaringan jalan"
+                ></div>
+              </div>
+              <aside class="photo-detail-panel" id="photoDetailPanel">
+                <div class="photo-detail-empty">
+                  <span class="detail-pin">⌖</span>
+                  <h3>Pilih objek pada peta</h3>
+                  <p>
+                    Informasi objek dan formulir dokumentasi akan tampil di
+                    sini.
+                  </p>
+                </div>
+              </aside>
+            </div>
+            <p class="table-footnote">
+              Format JPG, JPEG, PNG, WebP · Maksimal 10 MB · Satu foto aktif per
+              objek. Data spasial tetap read-only.
+            </p>
+          </section>
 
-        <section class="view" id="view-activity">
-          <div class="section-intro"><div><h2>Riwayat aktivitas</h2><p class="muted">Catatan upload, penggantian, dan penghapusan dokumentasi.</p></div></div>
-          <div class="toolbar"><input id="activitySearch" type="search" placeholder="Cari admin, ID objek, atau aktivitas..." /><select id="activityType"><option value="all">Semua aktivitas</option><option value="upload">Upload</option><option value="replace">Penggantian</option><option value="delete">Penghapusan</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Admin</th><th>Aktivitas</th><th>Objek</th><th>Detail</th></tr></thead><tbody id="activityTableBody"><tr><td colspan="5" class="empty-state">Memuat aktivitas...</td></tr></tbody></table></div>
-        </section>
-      </div>
-    </section>
-  </main>
+          <section class="view" id="view-spatial">
+            <div class="section-intro">
+              <div>
+                <h2>Data spasial</h2>
+                <p class="muted">
+                  Daftar objek sumber. Halaman ini hanya untuk melihat dan
+                  mencari.
+                </p>
+              </div>
+              <span class="readonly-pill">◉ READ ONLY</span>
+            </div>
+            <div class="toolbar">
+              <input
+                id="spatialSearch"
+                type="search"
+                placeholder="Cari FID, nama objek, atau atribut..."
+              /><select id="spatialType">
+                <option value="all">Semua layer</option>
+                <option value="facility">Titik fasilitas</option>
+                <option value="road">Jaringan jalan</option>
+                <option value="polygon">Polygon kawasan</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Identitas composite</th>
+                    <th>Nama / atribut utama</th>
+                    <th>Geometri</th>
+                    <th>Layer sumber</th>
+                    <th>Dokumentasi</th>
+                  </tr>
+                </thead>
+                <tbody id="spatialTableBody">
+                  <tr>
+                    <td colspan="5" class="empty-state">Memuat data...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-footnote">
+              Tidak tersedia aksi tambah, edit, atau hapus objek spasial.
+            </p>
+          </section>
 
-  <div class="toast" id="adminToast" role="status" aria-live="polite"></div>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="assets/js/admin.js"></script>
-</body>
+          <section class="view" id="view-gallery">
+            <div class="section-intro">
+              <div>
+                <h2>Galeri per kawasan</h2>
+                <p class="muted">
+                  Fasilitas di dalam polygon dan jalan yang beririsan
+                  (intersects).
+                </p>
+              </div>
+            </div>
+            <div class="gallery-select">
+              <label for="galleryRegion">Pilih kawasan</label
+              ><select id="galleryRegion">
+                <option value="">Pilih polygon kawasan</option>
+              </select>
+            </div>
+            <div id="regionGallery" class="gallery-grid">
+              <p class="empty-state">
+                Pilih kawasan untuk menampilkan dokumentasi.
+              </p>
+            </div>
+          </section>
+
+          <section class="view" id="view-activity">
+            <div class="section-intro">
+              <div>
+                <h2>Riwayat aktivitas</h2>
+                <p class="muted">
+                  Catatan upload, penggantian, dan penghapusan dokumentasi.
+                </p>
+              </div>
+            </div>
+            <div class="toolbar">
+              <input
+                id="activitySearch"
+                type="search"
+                placeholder="Cari admin, ID objek, atau aktivitas..."
+              /><select id="activityType">
+                <option value="all">Semua aktivitas</option>
+                <option value="upload">Upload</option>
+                <option value="replace">Penggantian</option>
+                <option value="delete">Penghapusan</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Admin</th>
+                    <th>Aktivitas</th>
+                    <th>Objek</th>
+                    <th>Detail</th>
+                  </tr>
+                </thead>
+                <tbody id="activityTableBody">
+                  <tr>
+                    <td colspan="5" class="empty-state">Memuat aktivitas...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="adminToast" role="status" aria-live="polite"></div>
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script type="module" src="assets/js/admin.js"></script>
+  </body>
 </html>
