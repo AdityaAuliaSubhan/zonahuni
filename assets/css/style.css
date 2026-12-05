@@ -182,9 +182,14 @@ em { font-style: italic; }
 
 /* ---------- Halaman peta: panggung ---------- */
 .map-stage { position: relative; display: flex; height: calc(100svh - var(--hh)); min-height: 540px; background: var(--paper); border-bottom: 1px solid var(--line); }
-.map-left-panel { flex: 0 0 292px; border-right: 1px solid var(--line); background: var(--paper); min-height: 0; }
+.map-left-panel { flex: 0 0 292px; width: 292px; border-right: 1px solid var(--line); background: var(--paper); min-height: 0; overflow: hidden; transition: flex-basis .28s var(--ease), width .28s var(--ease), opacity .2s ease; }
 .map-left-scroll, .map-right-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.map-left-scroll { padding: 20px 20px 24px; }
+.map-left-scroll { padding: 20px 20px 24px; min-width: 252px; }
+.map-sidebar-toggle { position: absolute; z-index: 560; top: 14px; left: 304px; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: rgba(250,248,242,.97); color: var(--ink); box-shadow: 0 3px 12px rgba(20,35,28,.16); font: 600 .8rem var(--sans); cursor: pointer; transition: left .28s var(--ease), background .2s ease; }
+.map-sidebar-toggle:hover { background: #fff; }
+.map-sidebar-toggle .ic { width: 16px; height: 16px; }
+.map-stage.sidebar-collapsed .map-left-panel { flex-basis: 0; width: 0; border-right: 0; opacity: 0; }
+.map-stage.sidebar-collapsed .map-sidebar-toggle { left: 12px; }
 .panel-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .panel-heading h2 { font: 400 1.7rem/1.1 var(--serif); }
 .eyebrow { display: block; font-size: 0.78rem; font-weight: 600; color: var(--ink-3); margin-bottom: 4px; }
@@ -283,8 +288,8 @@ em { font-style: italic; }
 .region-label { background: transparent; border: 0; box-shadow: none; padding: 0; font: 600 11px/1 var(--sans); color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.6); white-space: nowrap; pointer-events: none; }
 .region-label::before { display: none; }
 .street .region-label, .map-street .region-label { color: var(--ink); text-shadow: 0 0 4px #fff, 0 0 2px #fff; }
-.facility-marker { width: 26px; height: 26px; margin: 4px; border-radius: 50%; display: grid; place-items: center; color: #fff; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); transition: scale 0.25s var(--ease); }
-.facility-marker svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.facility-marker { width: 32px; height: 32px; margin: 4px; border-radius: 50%; display: grid; place-items: center; color: #fff; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); transition: scale 0.25s var(--ease); }
+.facility-marker svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .facility-marker:hover { scale: 1.25; }
 .facility-marker.tree { background: var(--tree); } .facility-marker.drain { background: var(--drain); } .facility-marker.trash { background: var(--trash); }
 .leaflet-interactive { transition: fill-opacity 0.3s; }
@@ -370,7 +375,10 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 }
 @media (max-width: 860px) {
   .map-stage { flex-direction: column; height: calc(100svh - var(--hh)); min-height: 620px; }
-  .map-left-panel { flex: none; border-right: 0; border-bottom: 1px solid var(--line); }
+  .map-sidebar-toggle { top: 8px; left: auto; right: 10px; }
+  .map-stage.sidebar-collapsed .map-left-panel { flex: 0 0 0; width: 100%; border: 0; }
+  .map-stage.sidebar-collapsed .map-sidebar-toggle { left: auto; right: 10px; }
+  .map-left-panel { flex: none; width: 100%; border-right: 0; border-bottom: 1px solid var(--line); }
   .map-left-scroll { height: auto; overflow: visible; padding: 12px var(--pad) 12px; display: grid; gap: 10px; }
   .map-left-scroll .panel-heading, .map-help, .layer-row small { display: none; }
   .region-select-wrap { display: flex; align-items: center; gap: 10px; }
@@ -1461,6 +1469,27 @@ html.zonahuni-intro-active .site-header .brand {
 .public-photo-thumb span { display:block; padding:6px 7px 7px; overflow:hidden; color:var(--muted, #64748b); font-size:.7rem; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
 .public-photo-thumb.is-photo-error img { visibility:hidden; }
 .public-photo-thumb.is-photo-error::before { content:"Foto tidak tersedia"; display:block; padding:28px 5px; color:var(--muted, #64748b); font-size:.7rem; text-align:center; }
+
+/* Foto objek tunggal (titik fasilitas dan jalan) memenuhi lebar panel kanan.
+   Galeri polygon tidak terkena aturan ini sehingga thumbnail tetap kecil. */
+.public-photo-gallery.is-object-photo .public-photo-grid {
+  grid-template-columns:minmax(0, 1fr);
+}
+.public-photo-gallery.is-object-photo .public-photo-thumb {
+  display:block;
+  width:100%;
+}
+.public-photo-gallery.is-object-photo .public-photo-thumb img {
+  width:100%;
+  height:clamp(190px, 25vw, 280px);
+  aspect-ratio:16 / 9;
+  object-fit:cover;
+}
+.public-photo-gallery.is-object-photo .public-photo-thumb span {
+  padding:9px 11px 10px;
+  font-size:.78rem;
+  white-space:normal;
+}
 .photo-lightbox { width:min( min(92vw, 900px), 900px); max-width:92vw; max-height:90vh; padding:18px; border:0; border-radius:16px; background:#fff; box-shadow:0 24px 80px rgba(0,0,0,.3); }
 .photo-lightbox::backdrop { background:rgba(13,24,35,.78); }
 .photo-lightbox img { display:block; max-width:100%; max-height:75vh; margin:auto; object-fit:contain; }

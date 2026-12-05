@@ -1,506 +1,517 @@
-<!doctype html>
-<html lang="id">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#173a2c" />
-    <meta
-      name="description"
-      content="Peta survei pohon, drainase, dan tempat sampah di perumahan Pekanbaru, lengkap dengan cara hitung jangkauan dan jarak fasilitas."
-    />
-    <title>Peta & Analisis — ZonaHuni</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    />
-    <link rel="stylesheet" href="assets/css/style.css" />
-    <link
-      rel="icon"
-      type="image/png"
-      href="assets/images/zonahuni-emblem.png"
-    />
-    <script>
-      document.documentElement.classList.add("js");
-    </script>
-  </head>
-  <body data-page="map">
-    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-      <symbol id="i-tree" viewBox="0 0 24 24">
-        <path
-          d="M12 21v-6m0 0c-4.2 0-6.5-2.4-6.5-5.2 0-1.8 1.3-3.3 3-3.7C9 3.9 14.8 3.9 15.5 6.1c2.2.3 3 2 3 3.7 0 2.8-2.3 5.2-6.5 5.2Z"
-        />
-      </symbol>
-      <symbol id="i-drain" viewBox="0 0 24 24">
-        <path
-          d="M3 8c3 0 3 2 6 2s3-2 6-2 3 2 6 2M3 14c3 0 3 2 6 2s3-2 6-2 3 2 6 2"
-        />
-      </symbol>
-      <symbol id="i-trash" viewBox="0 0 24 24">
-        <path d="M4 7h16M9 7V4.5h6V7m-8 0 1 13h8l1-13M10.5 11v6m3-6v6" />
-      </symbol>
-      <symbol id="i-arrow" viewBox="0 0 24 24">
-        <path d="M7 17 17 7M8 7h9v9" />
-      </symbol>
-      <symbol id="i-arrow-r" viewBox="0 0 24 24">
-        <path d="M4 12h16m-6-6 6 6-6 6" />
-      </symbol>
-      <symbol id="i-close" viewBox="0 0 24 24">
-        <path d="m6 6 12 12M18 6 6 18" />
-      </symbol>
-      <symbol id="i-expand" viewBox="0 0 24 24">
-        <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-      </symbol>
-      <symbol id="i-menu" viewBox="0 0 24 24">
-        <path d="M4 8h16M4 16h16" />
-      </symbol>
-      <symbol id="i-locate" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="3.5" />
-        <path d="M12 3v3m0 12v3M3 12h3m12 0h3" />
-      </symbol>
-      <symbol id="i-play" viewBox="0 0 24 24">
-        <path d="M7 5v14l12-7Z" />
-      </symbol>
-      <symbol id="i-pause" viewBox="0 0 24 24">
-        <path d="M8 5v14M16 5v14" />
-      </symbol>
-      <symbol id="i-prev" viewBox="0 0 24 24">
-        <path d="M5 5v14M7 12l10-7v14Z" />
-      </symbol>
-      <symbol id="i-next" viewBox="0 0 24 24">
-        <path d="M19 5v14M17 12 7 5v14Z" />
-      </symbol>
-      <symbol id="i-ring" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="3" />
-        <circle cx="12" cy="12" r="8.5" />
-      </symbol>
-    </svg>
-    <header class="site-header">
-      <div class="header-inner">
-        <a class="brand" href="index.html" aria-label="ZonaHuni, beranda">
-          <span class="brand-mark" aria-hidden="true"
-            ><i></i><i></i><i></i
-          ></span>
-          <span class="brand-name">Zona<em>Huni</em></span>
-        </a>
-        <div class="map-nav-context">
-          <b>Peta kawasan</b
-          ><small id="mapStatus"
-            >Pilih salah satu perumahan untuk memulai</small
-          >
-        </div>
-        <div
-          class="map-nav-map-controls"
-          role="group"
-          aria-label="Kontrol peta"
-        >
-          <div class="seg-control" role="group" aria-label="Jenis peta dasar">
-            <button id="baseSatellite" class="chip active" type="button">
-              Satelit
-            </button>
-            <button id="baseStreet" class="chip" type="button">Jalan</button>
-          </div>
-          <button id="fitAll" class="chip chip-line" type="button">
-            Semua area
-          </button>
-          <button
-            id="expandMap"
-            class="chip chip-line expand-chip"
-            type="button"
-            title="Perbesar peta"
-          >
-            <svg class="ic"><use href="#i-expand" /></svg><span>Perbesar</span>
-          </button>
-        </div>
-        <nav class="main-nav" aria-label="Utama">
-          <a href="index.html" class="nav-link">Beranda</a>
-          <a href="peta.html" class="nav-link" aria-current="page"
-            >Peta &amp; Analisis</a
-          >
-        </nav>
-        <button
-          class="menu-toggle"
-          id="menuToggle"
-          aria-label="Buka menu"
-          aria-expanded="false"
-        >
-          <svg class="ic"><use href="#i-menu" /></svg>
-        </button>
-      </div>
-      <div class="scroll-progress" aria-hidden="true"></div>
-    </header>
-    <main class="map-workspace">
-      <section class="map-app-shell">
-        <div class="map-stage" id="mapStage">
-          <aside class="map-left-panel" data-lenis-prevent>
-            <div class="map-left-scroll" data-native-scroll>
-              <div class="panel-heading">
-                <h2>Tampilkan</h2>
-                <button id="resetMapLayers" class="text-button" type="button">
-                  Atur ulang
-                </button>
-              </div>
-              <button id="startTour" class="tour-start" type="button">
-                <svg class="ic"><use href="#i-play" /></svg
-                ><span>Putar tur 10 perumahan</span>
-              </button>
-              <div class="region-select-wrap">
-                <label for="mapRegion">Kawasan</label
-                ><select id="mapRegion">
-                  <option value="all">Semua kawasan</option>
-                </select>
-              </div>
-              <div class="layer-list">
-                <label class="layer-row"
-                  ><input type="checkbox" data-map-layer="regions" checked /><i
-                    class="swatch sw-region"
-                  ></i
-                  ><span
-                    ><b>Batas perumahan</b
-                    ><small>Nama dan area kawasan</small></span
-                  ></label
-                >
-                <label class="layer-row"
-                  ><input type="checkbox" data-map-layer="trees" checked /><i
-                    class="swatch sw-tree"
-                    ><svg class="ic"><use href="#i-tree" /></svg></i
-                  ><span
-                    ><b>Pohon</b><small id="treeCount">— lokasi</small></span
-                  ></label
-                >
-                <label class="layer-row"
-                  ><input type="checkbox" data-map-layer="drains" checked /><i
-                    class="swatch sw-drain"
-                    ><svg class="ic"><use href="#i-drain" /></svg></i
-                  ><span
-                    ><b>Drainase</b
-                    ><small id="drainCount">— lokasi</small></span
-                  ></label
-                >
-                <label class="layer-row"
-                  ><input type="checkbox" data-map-layer="trash" checked /><i
-                    class="swatch sw-trash"
-                    ><svg class="ic"><use href="#i-trash" /></svg></i
-                  ><span
-                    ><b>Tempat sampah</b
-                    ><small id="trashCount">— lokasi</small></span
-                  ></label
-                >
-                <label class="layer-row"
-                  ><input type="checkbox" data-map-layer="drainBuffer" /><i
-                    class="swatch sw-bdrain"
-                  ></i
-                  ><span
-                    ><b>Area jangkauan drainase</b
-                    ><small>Radius 50 m</small></span
-                  ></label
-                >
-                <label class="layer-row"
-                  ><input type="checkbox" data-map-layer="trashBuffer" /><i
-                    class="swatch sw-btrash"
-                  ></i
-                  ><span
-                    ><b>Area jangkauan tempat sampah</b
-                    ><small>Radius 50 m</small></span
-                  ></label
-                >
-                <label class="layer-row"
-                  ><input type="checkbox" data-map-layer="priority" /><i
-                    class="swatch sw-prio"
-                  ></i
-                  ><span
-                    ><b>Zona kebutuhan</b><small>Ditandai di data</small></span
-                  ></label
-                >
-                <label class="layer-row"
-                  ><input type="checkbox" data-map-layer="roads" /><i
-                    class="swatch sw-road"
-                  ></i
-                  ><span
-                    ><b>Jaringan jalan</b
-                    ><small>Garis jalan survei</small></span
-                  ></label
-                >
-              </div>
-              <button id="playBuffer" class="ghost-action" type="button">
-                <svg class="ic"><use href="#i-ring" /></svg
-                ><span>Peragakan jangkauan 50 m</span>
-              </button>
-              <p class="map-help">
-                Klik area perumahan di peta untuk melihat ringkasannya. Hasil
-                hitung lengkap ada di bawah peta.
-              </p>
-            </div>
-          </aside>
-          <div class="map-main-column">
-            <div class="map-canvas-wrap" aria-label="Peta interaktif ZonaHuni">
-              <div id="mainMap" class="main-map"></div>
-              <div class="map-legend">
-                <span><i class="dot tree"></i>Pohon</span
-                ><span><i class="dot drain"></i>Drainase</span
-                ><span><i class="dot trash"></i>Tempat sampah</span>
-              </div>
-              <div class="map-zoom">
-                <button
-                  id="mapZoomIn"
-                  class="map-float"
-                  aria-label="Perbesar peta"
-                  type="button"
-                >
-                  +
-                </button>
-                <button
-                  id="mapZoomOut"
-                  class="map-float"
-                  aria-label="Perkecil peta"
-                  type="button"
-                >
-                  −
-                </button>
-                <button
-                  id="mapLocate"
-                  class="map-float"
-                  title="Kembali ke kawasan terpilih"
-                  aria-label="Kembali ke kawasan terpilih"
-                  type="button"
-                >
-                  <svg class="ic"><use href="#i-locate" /></svg>
-                </button>
-              </div>
-            </div>
-          </div>
-          <aside
-            class="map-right-panel"
-            id="analysisPanel"
-            aria-hidden="true"
-            data-lenis-prevent
-          >
-            <button
-              type="button"
-              class="context-close"
-              id="closeAnalysisPanel"
-              aria-label="Tutup panel informasi"
+  <!doctype html>
+  <html lang="id">
+    <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <meta name="theme-color" content="#173a2c" />
+      <meta
+        name="description"
+        content="Peta survei pohon, drainase, dan tempat sampah di perumahan Pekanbaru, lengkap dengan cara hitung jangkauan dan jarak fasilitas."
+      />
+      <title>Peta & Analisis — ZonaHuni</title>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
+        rel="stylesheet"
+      />
+      <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      />
+      <link rel="stylesheet" href="assets/css/style.css" />
+      <link
+        rel="icon"
+        type="image/png"
+        href="assets/images/zonahuni-emblem.png"
+      />
+      <script>
+        document.documentElement.classList.add("js");
+      </script>
+    </head>
+    <body data-page="map">
+      <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+        <symbol id="i-tree" viewBox="0 0 24 24">
+          <path
+            d="M12 21v-6m0 0c-4.2 0-6.5-2.4-6.5-5.2 0-1.8 1.3-3.3 3-3.7C9 3.9 14.8 3.9 15.5 6.1c2.2.3 3 2 3 3.7 0 2.8-2.3 5.2-6.5 5.2Z"
+          />
+        </symbol>
+        <symbol id="i-drain" viewBox="0 0 24 24">
+          <path
+            d="M3 8c3 0 3 2 6 2s3-2 6-2 3 2 6 2M3 14c3 0 3 2 6 2s3-2 6-2 3 2 6 2"
+          />
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24">
+          <path d="M4 7h16M9 7V4.5h6V7m-8 0 1 13h8l1-13M10.5 11v6m3-6v6" />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24">
+          <path d="M7 17 17 7M8 7h9v9" />
+        </symbol>
+        <symbol id="i-arrow-r" viewBox="0 0 24 24">
+          <path d="M4 12h16m-6-6 6 6-6 6" />
+        </symbol>
+        <symbol id="i-close" viewBox="0 0 24 24">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24">
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+        </symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24">
+          <path d="M4 8h16M4 16h16" />
+        </symbol>
+        <symbol id="i-locate" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3.5" />
+          <path d="M12 3v3m0 12v3M3 12h3m12 0h3" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24">
+          <path d="M7 5v14l12-7Z" />
+        </symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24">
+          <path d="M8 5v14M16 5v14" />
+        </symbol>
+        <symbol id="i-prev" viewBox="0 0 24 24">
+          <path d="M5 5v14M7 12l10-7v14Z" />
+        </symbol>
+        <symbol id="i-next" viewBox="0 0 24 24">
+          <path d="M19 5v14M17 12 7 5v14Z" />
+        </symbol>
+        <symbol id="i-ring" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" />
+          <circle cx="12" cy="12" r="8.5" />
+        </symbol>
+      </svg>
+      <header class="site-header">
+        <div class="header-inner">
+          <a class="brand" href="index.html" aria-label="ZonaHuni, beranda">
+            <span class="brand-mark" aria-hidden="true"
+              ><i></i><i></i><i></i
+            ></span>
+            <span class="brand-name">Zona<em>Huni</em></span>
+          </a>
+          <div class="map-nav-context">
+            <b>Peta kawasan</b
+            ><small id="mapStatus"
+              >Pilih salah satu perumahan untuk memulai</small
             >
-              <svg class="ic"><use href="#i-close" /></svg>
+          </div>
+          <div
+            class="map-nav-map-controls"
+            role="group"
+            aria-label="Kontrol peta"
+          >
+            <div class="seg-control" role="group" aria-label="Jenis peta dasar">
+              <button id="baseSatellite" class="chip active" type="button">
+                Satelit
+              </button>
+              <button id="baseStreet" class="chip" type="button">Jalan</button>
+            </div>
+            <button id="fitAll" class="chip chip-line" type="button">
+              Semua area
             </button>
-            <div class="map-right-scroll" data-native-scroll>
-              <div class="panel-heading selected-heading">
-                <div>
-                  <span class="eyebrow" id="contextEyebrow"
-                    >Informasi kawasan</span
+            <button
+              id="expandMap"
+              class="chip chip-line expand-chip"
+              type="button"
+              title="Perbesar peta"
+            >
+              <svg class="ic"><use href="#i-expand" /></svg><span>Perbesar</span>
+            </button>
+          </div>
+          <nav class="main-nav" aria-label="Utama">
+            <a href="index.html" class="nav-link">Beranda</a>
+            <a href="peta.html" class="nav-link" aria-current="page"
+              >Peta &amp; Analisis</a
+            >
+          </nav>
+          <button
+            class="menu-toggle"
+            id="menuToggle"
+            aria-label="Buka menu"
+            aria-expanded="false"
+          >
+            <svg class="ic"><use href="#i-menu" /></svg>
+          </button>
+        </div>
+        <div class="scroll-progress" aria-hidden="true"></div>
+      </header>
+      <main class="map-workspace">
+        <section class="map-app-shell">
+          <div class="map-stage" id="mapStage">
+            <button
+              class="map-sidebar-toggle"
+              id="toggleMapSidebar"
+              type="button"
+              aria-controls="mapSidebar"
+              aria-expanded="true"
+              aria-label="Tutup panel layer peta"
+              title="Tutup panel layer peta"
+            >
+              <svg class="ic"><use href="#i-menu" /></svg>
+              <span>Panel layer</span>
+            </button>
+            <aside class="map-left-panel" id="mapSidebar" data-lenis-prevent>
+              <div class="map-left-scroll" data-native-scroll>
+                <div class="panel-heading">
+                  <h2>Tampilkan</h2>
+                  <button id="resetMapLayers" class="text-button" type="button">
+                    Atur ulang
+                  </button>
+                </div>
+                <button id="startTour" class="tour-start" type="button">
+                  <svg class="ic"><use href="#i-play" /></svg
+                  ><span>Putar tur 10 perumahan</span>
+                </button>
+                <div class="region-select-wrap">
+                  <label for="mapRegion">Kawasan</label
+                  ><select id="mapRegion">
+                    <option value="all">Semua kawasan</option>
+                  </select>
+                </div>
+                <div class="layer-list">
+                  <label class="layer-row"
+                    ><input type="checkbox" data-map-layer="regions" checked /><i
+                      class="swatch sw-region"
+                    ></i
+                    ><span
+                      ><b>Batas perumahan</b
+                      ><small>Nama dan area kawasan</small></span
+                    ></label
                   >
-                  <h2 id="selectedRegionName">Belum ada pilihan</h2>
+                  <label class="layer-row"
+                    ><input type="checkbox" data-map-layer="trees" checked /><i
+                      class="swatch sw-tree"
+                      ><svg class="ic"><use href="#i-tree" /></svg></i
+                    ><span
+                      ><b>Pohon</b><small id="treeCount">— lokasi</small></span
+                    ></label
+                  >
+                  <label class="layer-row"
+                    ><input type="checkbox" data-map-layer="drains" checked /><i
+                      class="swatch sw-drain"
+                      ><svg class="ic"><use href="#i-drain" /></svg></i
+                    ><span
+                      ><b>Drainase</b
+                      ><small id="drainCount">— lokasi</small></span
+                    ></label
+                  >
+                  <label class="layer-row"
+                    ><input type="checkbox" data-map-layer="trash" checked /><i
+                      class="swatch sw-trash"
+                      ><svg class="ic"><use href="#i-trash" /></svg></i
+                    ><span
+                      ><b>Tempat sampah</b
+                      ><small id="trashCount">— lokasi</small></span
+                    ></label
+                  >
+                  <label class="layer-row"
+                    ><input type="checkbox" data-map-layer="drainBuffer" /><i
+                      class="swatch sw-bdrain"
+                    ></i
+                    ><span
+                      ><b>Area jangkauan drainase</b
+                      ><small>Radius 50 m</small></span
+                    ></label
+                  >
+                  <label class="layer-row"
+                    ><input type="checkbox" data-map-layer="trashBuffer" /><i
+                      class="swatch sw-btrash"
+                    ></i
+                    ><span
+                      ><b>Area jangkauan tempat sampah</b
+                      ><small>Radius 50 m</small></span
+                    ></label
+                  >
+                  <label class="layer-row"
+                    ><input type="checkbox" data-map-layer="priority" /><i
+                      class="swatch sw-prio"
+                    ></i
+                    ><span
+                      ><b>Zona kebutuhan</b><small>Ditandai di data</small></span
+                    ></label
+                  >
+                  <label class="layer-row"
+                    ><input type="checkbox" data-map-layer="roads" /><i
+                      class="swatch sw-road"
+                    ></i
+                    ><span
+                      ><b>Jaringan jalan</b
+                      ><small>Garis jalan survei</small></span
+                    ></label
+                  >
+                </div>
+                <button id="playBuffer" class="ghost-action" type="button">
+                  <svg class="ic"><use href="#i-ring" /></svg
+                  ><span>Peragakan jangkauan 50 m</span>
+                </button>
+                <p class="map-help">
+                  Klik area perumahan di peta untuk melihat ringkasannya. Hasil
+                  hitung lengkap ada di bawah peta.
+                </p>
+              </div>
+            </aside>
+            <div class="map-main-column">
+              <div class="map-canvas-wrap" aria-label="Peta interaktif ZonaHuni">
+                <div id="mainMap" class="main-map"></div>
+                <div class="map-legend">
+                  <span><i class="dot tree"></i>Pohon</span
+                  ><span><i class="dot drain"></i>Drainase</span
+                  ><span><i class="dot trash"></i>Tempat sampah</span>
+                </div>
+                <div class="map-zoom">
+                  <button
+                    id="mapZoomIn"
+                    class="map-float"
+                    aria-label="Perbesar peta"
+                    type="button"
+                  >
+                    +
+                  </button>
+                  <button
+                    id="mapZoomOut"
+                    class="map-float"
+                    aria-label="Perkecil peta"
+                    type="button"
+                  >
+                    −
+                  </button>
+                  <button
+                    id="mapLocate"
+                    class="map-float"
+                    title="Kembali ke kawasan terpilih"
+                    aria-label="Kembali ke kawasan terpilih"
+                    type="button"
+                  >
+                    <svg class="ic"><use href="#i-locate" /></svg>
+                  </button>
                 </div>
               </div>
-              <p class="panel-intro" id="selectedIntro">
-                Klik salah satu perumahan untuk melihat informasi dan hasil
-                pengukurannya.
-              </p>
-              <div id="regionMetrics" class="region-metrics">
-                <div class="metric-placeholder">
-                  Pilih kawasan pada peta untuk melihat ringkasannya.
-                </div>
-              </div>
-              <div class="panel-section">
-                <div class="panel-section-title">
-                  <b>Jumlah fasilitas</b><span>di dalam kawasan</span>
-                </div>
-                <div id="facilityBreakdown" class="facility-breakdown">
-                  <p class="empty-copy">Pilih perumahan pada peta.</p>
-                </div>
-              </div>
-              <div class="quick-insight" id="quickInsight">
-                <b>Ringkasan kondisi</b>
-                <p>Pilih kawasan untuk melihat hal yang perlu diperhatikan.</p>
-              </div>
-              <section
-                class="public-photo-gallery panel-section"
-                id="publicPhotoGallery"
-                aria-live="polite"
+            </div>
+            <aside
+              class="map-right-panel"
+              id="analysisPanel"
+              aria-hidden="true"
+              data-lenis-prevent
+            >
+              <button
+                type="button"
+                class="context-close"
+                id="closeAnalysisPanel"
+                aria-label="Tutup panel informasi"
               >
-                <div class="panel-section-title">
-                  <b>Dokumentasi foto</b><span id="publicPhotoCount">—</span>
+                <svg class="ic"><use href="#i-close" /></svg>
+              </button>
+              <div class="map-right-scroll" data-native-scroll>
+                <div class="panel-heading selected-heading">
+                  <div>
+                    <span class="eyebrow" id="contextEyebrow"
+                      >Informasi kawasan</span
+                    >
+                    <h2 id="selectedRegionName">Belum ada pilihan</h2>
+                  </div>
                 </div>
-                <div id="publicPhotoContent">
+                <p class="panel-intro" id="selectedIntro">
+                  Klik salah satu perumahan untuk melihat informasi dan hasil
+                  pengukurannya.
+                </p>
+                <div id="regionMetrics" class="region-metrics">
+                  <div class="metric-placeholder">
+                    Pilih kawasan pada peta untuk melihat ringkasannya.
+                  </div>
+                </div>
+                <div class="panel-section">
+                  <div class="panel-section-title">
+                    <b>Jumlah fasilitas</b><span>di dalam kawasan</span>
+                  </div>
+                  <div id="facilityBreakdown" class="facility-breakdown">
+                    <p class="empty-copy">Pilih perumahan pada peta.</p>
+                  </div>
+                </div>
+                <div class="quick-insight" id="quickInsight">
+                  <b>Ringkasan kondisi</b>
+                  <p>Pilih kawasan untuk melihat hal yang perlu diperhatikan.</p>
+                </div>
+                <section
+                  class="public-photo-gallery panel-section"
+                  id="publicPhotoGallery"
+                  aria-live="polite"
+                >
+                  <div class="panel-section-title">
+                    <b>Foto objek</b><span id="publicPhotoCount">—</span>
+                  </div>
+                  <div id="publicPhotoContent">
+                    <p class="empty-copy">
+                      Pilih kawasan atau objek pada peta untuk melihat foto kondisi hasil survei.
+                    </p>
+                  </div>
+                </section>
+              </div>
+            </aside>
+          </div>
+          <section class="map-bottom-analysis" id="mapBottomAnalysis">
+            <div class="bottom-heading">
+              <div>
+                <span class="eyebrow">Hasil pengukuran</span>
+                <h2 data-split>Hasil untuk kawasan terpilih</h2>
+                <p>
+                  Informasi di bawah mengikuti perumahan yang dipilih pada peta.
+                  Pilih perumahan lain untuk memperbarui hasilnya.
+                </p>
+              </div>
+              <span class="bottom-live" id="bottomRegionLabel"
+                >Belum ada kawasan dipilih</span
+              >
+            </div>
+            <div class="bottom-analysis-grid analysis-dashboard-grid">
+              <article class="analysis-card coverage-card-wide">
+                <div class="panel-section-title">
+                  <b>Jangkauan fasilitas</b><span>Hasil pengukuran area</span>
+                </div>
+                <div id="coverageResults">
                   <p class="empty-copy">
-                    Pilih kawasan atau objek pada peta untuk melihat
-                    dokumentasinya.
+                    Pilih perumahan untuk melihat area yang terjangkau fasilitas.
                   </p>
                 </div>
-              </section>
-            </div>
-          </aside>
-        </div>
-        <section class="map-bottom-analysis" id="mapBottomAnalysis">
-          <div class="bottom-heading">
-            <div>
-              <span class="eyebrow">Hasil pengukuran</span>
-              <h2 data-split>Hasil untuk kawasan terpilih</h2>
-              <p>
-                Informasi di bawah mengikuti perumahan yang dipilih pada peta.
-                Pilih perumahan lain untuk memperbarui hasilnya.
-              </p>
-            </div>
-            <span class="bottom-live" id="bottomRegionLabel"
-              >Belum ada kawasan dipilih</span
-            >
-          </div>
-          <div class="bottom-analysis-grid analysis-dashboard-grid">
-            <article class="analysis-card coverage-card-wide">
-              <div class="panel-section-title">
-                <b>Jangkauan fasilitas</b><span>Hasil pengukuran area</span>
-              </div>
-              <div id="coverageResults">
-                <p class="empty-copy">
-                  Pilih perumahan untuk melihat area yang terjangkau fasilitas.
+              </article>
+              <article class="analysis-card nearest-analysis-card">
+                <div class="panel-section-title">
+                  <b>Fasilitas terdekat</b><span>Dari bagian tengah kawasan</span>
+                </div>
+                <div id="nearestResults">
+                  <p class="empty-copy">
+                    Pilih perumahan untuk melihat jarak fasilitas terdekat.
+                  </p>
+                </div>
+              </article>
+              <article class="analysis-card road-analysis-card">
+                <div class="panel-section-title">
+                  <b>Jaringan jalan</b><span>Di dalam kawasan</span>
+                </div>
+                <div id="roadResults">
+                  <p class="empty-copy">
+                    Pilih perumahan untuk melihat informasi jaringan jalan.
+                  </p>
+                </div>
+              </article>
+              <article class="analysis-card priority-analysis-card">
+                <div class="panel-section-title">
+                  <b>Zona kebutuhan</b
+                  ><span>Area kebutuhan yang bersinggungan</span>
+                </div>
+                <div id="priorityResults">
+                  <p class="empty-copy">
+                    Pilih perumahan untuk melihat area yang membutuhkan perhatian.
+                  </p>
+                </div>
+              </article>
+              <article class="analysis-card quality-ranking-card">
+                <div class="panel-section-title">
+                  <b>Peringkat Kualitas Kawasan</b
+                  ><span id="qualityRankingTotal">Memuat...</span>
+                </div>
+                <p class="quality-ranking-intro">
+                  Urutan perumahan berdasarkan skor kualitas lingkungan, dari
+                  nilai tertinggi. Pilih nama perumahan untuk melihat lokasinya
+                  dan penjelasan hasilnya.
                 </p>
-              </div>
-            </article>
-            <article class="analysis-card nearest-analysis-card">
-              <div class="panel-section-title">
-                <b>Fasilitas terdekat</b><span>Dari bagian tengah kawasan</span>
-              </div>
-              <div id="nearestResults">
-                <p class="empty-copy">
-                  Pilih perumahan untuk melihat jarak fasilitas terdekat.
+                <div id="qualityRankingList" class="quality-ranking-list"></div>
+              </article>
+              <article class="analysis-card status-distribution-card">
+                <div class="panel-section-title">
+                  <b>Distribusi Status Kelayakan Lingkungan</b
+                  ><span id="statusDistributionTotal">10 perumahan</span>
+                </div>
+                <p class="status-distribution-note">
+                  Jumlah perumahan pada setiap kategori berdasarkan hasil
+                  penilaian kualitas lingkungan.
                 </p>
-              </div>
-            </article>
-            <article class="analysis-card road-analysis-card">
-              <div class="panel-section-title">
-                <b>Jaringan jalan</b><span>Di dalam kawasan</span>
-              </div>
-              <div id="roadResults">
-                <p class="empty-copy">
-                  Pilih perumahan untuk melihat informasi jaringan jalan.
-                </p>
-              </div>
-            </article>
-            <article class="analysis-card priority-analysis-card">
-              <div class="panel-section-title">
-                <b>Zona kebutuhan</b
-                ><span>Area kebutuhan yang bersinggungan</span>
-              </div>
-              <div id="priorityResults">
-                <p class="empty-copy">
-                  Pilih perumahan untuk melihat area yang membutuhkan perhatian.
-                </p>
-              </div>
-            </article>
-            <article class="analysis-card quality-ranking-card">
-              <div class="panel-section-title">
-                <b>Peringkat Kualitas Kawasan</b
-                ><span id="qualityRankingTotal">Memuat...</span>
-              </div>
-              <p class="quality-ranking-intro">
-                Urutan perumahan berdasarkan skor kualitas lingkungan, dari
-                nilai tertinggi. Pilih nama perumahan untuk melihat lokasinya
-                dan penjelasan hasilnya.
-              </p>
-              <div id="qualityRankingList" class="quality-ranking-list"></div>
-            </article>
-            <article class="analysis-card status-distribution-card">
-              <div class="panel-section-title">
-                <b>Distribusi Status Kelayakan Lingkungan</b
-                ><span id="statusDistributionTotal">10 perumahan</span>
-              </div>
-              <p class="status-distribution-note">
-                Jumlah perumahan pada setiap kategori berdasarkan hasil
-                penilaian kualitas lingkungan.
-              </p>
-              <div id="statusDistribution" class="status-distribution">
-                <p class="empty-copy">Memuat distribusi status kawasan...</p>
-              </div>
-              <div
-                id="statusRegionList"
-                class="status-region-list"
-                hidden
-              ></div>
-              <div class="status-distribution-footer">
-                <span>Klik kategori untuk melihat kawasan pada peta.</span>
-                <button
-                  type="button"
-                  id="clearStatusFilter"
-                  class="text-button"
+                <div id="statusDistribution" class="status-distribution">
+                  <p class="empty-copy">Memuat distribusi status kawasan...</p>
+                </div>
+                <div
+                  id="statusRegionList"
+                  class="status-region-list"
                   hidden
-                >
-                  Hapus pilihan
-                </button>
-              </div>
-            </article>
-          </div>
-          <div class="comparison-section">
-            <div class="bottom-heading compact">
-              <div>
-                <span class="eyebrow">Seluruh kawasan</span>
-                <h2 data-split>Perbandingan antarperumahan</h2>
-                <p>
-                  Bandingkan skor penilaian dan jumlah fasilitas di seluruh
-                  perumahan yang tersedia.
-                </p>
-              </div>
-            </div>
-            <div class="overview-stats" id="mapOverviewStats"></div>
-            <div class="comparison-charts">
-              <article class="analysis-card chart-card">
-                <b>Perbandingan skor IKLP</b>
-                <div class="chart-area">
-                  <canvas id="mapScoreChart"></canvas>
-                </div>
-              </article>
-              <article class="analysis-card chart-card">
-                <b>Jumlah fasilitas per kawasan</b>
-                <div class="chart-area">
-                  <canvas id="mapFacilityChart"></canvas>
+                ></div>
+                <div class="status-distribution-footer">
+                  <span>Klik kategori untuk melihat kawasan pada peta.</span>
+                  <button
+                    type="button"
+                    id="clearStatusFilter"
+                    class="text-button"
+                    hidden
+                  >
+                    Hapus pilihan
+                  </button>
                 </div>
               </article>
             </div>
-            <div class="comparison-table-wrap" id="mapComparisonTable"></div>
-          </div>
+            <div class="comparison-section">
+              <div class="bottom-heading compact">
+                <div>
+                  <span class="eyebrow">Seluruh kawasan</span>
+                  <h2 data-split>Perbandingan antarperumahan</h2>
+                  <p>
+                    Bandingkan skor penilaian dan jumlah fasilitas di seluruh
+                    perumahan yang tersedia.
+                  </p>
+                </div>
+              </div>
+              <div class="overview-stats" id="mapOverviewStats"></div>
+              <div class="comparison-charts">
+                <article class="analysis-card chart-card">
+                  <b>Perbandingan skor IKLP</b>
+                  <div class="chart-area">
+                    <canvas id="mapScoreChart"></canvas>
+                  </div>
+                </article>
+                <article class="analysis-card chart-card">
+                  <b>Jumlah fasilitas per kawasan</b>
+                  <div class="chart-area">
+                    <canvas id="mapFacilityChart"></canvas>
+                  </div>
+                </article>
+              </div>
+              <div class="comparison-table-wrap" id="mapComparisonTable"></div>
+            </div>
+          </section>
         </section>
-      </section>
-    </main>
-    <footer class="site-footer">
-      <div class="footer-inner">
-        <a class="brand" href="index.html"
-          ><img
-            class="brand-dark-emblem"
-            src="assets/images/zonahuni-emblem.png"
-            alt=""
-          /><span class="brand-name">Zona<em>Huni</em></span></a
+      </main>
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <a class="brand" href="index.html"
+            ><img
+              class="brand-dark-emblem"
+              src="assets/images/zonahuni-emblem.png"
+              alt=""
+            /><span class="brand-name">Zona<em>Huni</em></span></a
+          >
+          <p>
+            Citra satelit: Esri, Maxar, Earthstar Geographics. Batas dan titik
+            mengikuti data survei yang tersedia.
+          </p>
+          <a class="footer-link" href="index.html"
+            >Beranda <svg class="ic"><use href="#i-arrow" /></svg
+          ></a>
+        </div>
+      </footer>
+      <dialog id="photoLightbox" class="photo-lightbox">
+        <button
+          type="button"
+          class="photo-lightbox-close"
+          aria-label="Tutup foto"
         >
-        <p>
-          Citra satelit: Esri, Maxar, Earthstar Geographics. Batas dan titik
-          mengikuti data survei yang tersedia.
-        </p>
-        <a class="footer-link" href="index.html"
-          >Beranda <svg class="ic"><use href="#i-arrow" /></svg
-        ></a>
-      </div>
-    </footer>
-    <dialog id="photoLightbox" class="photo-lightbox">
-      <button
-        type="button"
-        class="photo-lightbox-close"
-        aria-label="Tutup foto"
-      >
-        ×
-      </button>
-      <img id="photoLightboxImage" alt="Dokumentasi ZonaHuni" />
-      <p id="photoLightboxCaption"></p>
-    </dialog>
-    <div id="toast" class="toast" role="status"></div>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
-    <script type="module" src="assets/js/app.js"></script>
-  </body>
-</html>
+          ×
+        </button>
+        <img id="photoLightboxImage" alt="Foto kondisi objek ZonaHuni" />
+        <p id="photoLightboxCaption"></p>
+      </dialog>
+      <div id="toast" class="toast" role="status"></div>
+      <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+      <script type="module" src="assets/js/app.js"></script>
+    </body>
+  </html>

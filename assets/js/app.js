@@ -909,6 +909,17 @@ function initMapComparison() {
 function initMapPage() {
   const el = $("#mainMap");
   if (!el) return;
+  const mapStage = $("#mapStage");
+  const sidebarToggle = $("#toggleMapSidebar");
+  sidebarToggle?.addEventListener("click", () => {
+    const collapsed = mapStage.classList.toggle("sidebar-collapsed");
+    sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+    sidebarToggle.setAttribute("aria-label", collapsed ? "Buka panel layer peta" : "Tutup panel layer peta");
+    sidebarToggle.setAttribute("title", collapsed ? "Buka panel layer peta" : "Tutup panel layer peta");
+    const label = sidebarToggle.querySelector("span");
+    if (label) label.textContent = collapsed ? "Buka layer" : "Panel layer";
+    window.setTimeout(() => map.invalidateSize(), 320);
+  });
   const map = L.map("mainMap", {
     zoomControl: false,
     scrollWheelZoom: true,
@@ -994,13 +1005,13 @@ function initMapPage() {
     const filteredOut = activeStatusFilter && p.Status_IKL !== activeStatusFilter;
     return {
       color: selected ? "#243447" : (status ? base : "#64748B"),
-      weight: selected ? 3.5 : 1.6,
+      weight: selected ? 3.5 : 1.35,
       opacity: filteredOut ? 0.28 : 0.95,
       fillColor: base,
-      fillOpacity: selected ? 0.58 : (filteredOut ? 0.10 : 0.42),
+      fillOpacity: selected ? 0.48 : (filteredOut ? 0.07 : 0.22),
     };
   };
-  const roadStyle = () => (isStreet ? { color: "#b4531f", weight: 3, opacity: 0.95 } : { color: "#8fe3ff", weight: 3, opacity: 0.95 });
+  const roadStyle = () => (isStreet ? { color: "#b4531f", weight: 4.5, opacity: 1 } : { color: "#8fe3ff", weight: 4.5, opacity: 1 });
   const refreshStyles = () => {
     regionLayer.eachLayer((l) => l.setStyle(regionStyle(l.feature)));
     layers.roads?.setStyle(roadStyle());
@@ -1018,7 +1029,7 @@ function initMapPage() {
     const dialog = $("#photoLightbox");
     if (!host) return;
     if (!SUPABASE_URL?.trim() || !SUPABASE_ANON_KEY?.trim()) {
-      host.innerHTML = '<p class="empty-copy">Dokumentasi foto belum dikonfigurasi.</p>';
+      host.innerHTML = '<p class="empty-copy">Foto kondisi objek belum dikonfigurasi.</p>';
       return;
     }
     publicPhotoClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -1040,7 +1051,7 @@ function initMapPage() {
       const caption = $("#photoLightboxCaption");
       if (!dialog || !image) return;
       image.src = button.dataset.photoUrl;
-      image.alt = button.dataset.photoLabel || "Dokumentasi ZonaHuni";
+      image.alt = button.dataset.photoLabel || "Foto kondisi objek ZonaHuni";
       if (caption) caption.textContent = button.dataset.photoLabel || "";
       dialog.showModal();
     });
@@ -1049,9 +1060,14 @@ function initMapPage() {
   function renderPublicPhotoGallery(context) {
     const host = $("#publicPhotoContent");
     const count = $("#publicPhotoCount");
+    const gallery = $("#publicPhotoGallery");
     if (!host || !publicPhotoRowsPromise) return;
+
+    // Foto titik/jalan memakai kartu lebar; foto polygon tetap berupa thumbnail.
+    gallery?.classList.toggle("is-object-photo", context.kind !== "region");
+    gallery?.classList.toggle("is-region-photo", context.kind === "region");
     const token = ++publicPhotoRenderToken;
-    host.innerHTML = '<p class="empty-copy">Memuat dokumentasi foto…</p>';
+    host.innerHTML = '<p class="empty-copy">Memuat foto kondisi objek…</p>';
     Promise.all([publicPhotoRowsPromise]).then(([rows]) => {
       if (token !== publicPhotoRenderToken) return;
       const byKey = new Map(rows.map((row) => [`${row.object_type}:${String(row.object_id)}`, row]));
@@ -1081,7 +1097,7 @@ function initMapPage() {
         .filter((object) => object.photo?.storage_path);
       count.textContent = `${matched.length} foto`;
       if (!matched.length) {
-        host.innerHTML = '<p class="empty-copy">Dokumentasi foto untuk pilihan ini belum tersedia.</p>';
+        host.innerHTML = '<p class="empty-copy">Foto kondisi untuk pilihan ini belum tersedia.</p>';
         return;
       }
       const groups = context.kind === "region"
@@ -1112,7 +1128,7 @@ function initMapPage() {
       if (token !== publicPhotoRenderToken) return;
       console.error("[ZonaHuni] Galeri dokumentasi gagal dimuat:", error);
       count.textContent = "Tidak tersedia";
-      host.innerHTML = '<p class="empty-copy">Dokumentasi belum dapat dimuat. Periksa koneksi dan izin baca Supabase.</p>';
+      host.innerHTML = '<p class="empty-copy">Foto kondisi objek belum dapat dimuat. Periksa koneksi dan izin baca Supabase.</p>';
     });
   }
   initPublicPhotoGallery();
@@ -1545,7 +1561,7 @@ function initMapPage() {
     publicPhotoRenderToken += 1;
     const photoHost = $("#publicPhotoContent");
     const photoCount = $("#publicPhotoCount");
-    if (photoHost) photoHost.innerHTML = '<p class="empty-copy">Pilih kawasan atau objek pada peta untuk melihat dokumentasinya.</p>';
+    if (photoHost) photoHost.innerHTML = '<p class="empty-copy">Pilih kawasan atau objek pada peta untuk melihat foto kondisi hasil survei.</p>';
     if (photoCount) photoCount.textContent = "—";
     stopBufferPulse(map);
     selectedName = null;
