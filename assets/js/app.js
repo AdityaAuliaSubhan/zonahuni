@@ -249,6 +249,233 @@ function revealAll() {
   $$("[data-split],[data-hero]").forEach((e) => (e.style.visibility = "visible"));
 }
 
+/* =====================================================================
+   ZonaHuni v37 — peringkat, temuan, sebelum/sesudah, perbandingan,
+   kartu hover, marker foto, skeleton. Semua angka dihitung dari DATA.
+   ===================================================================== */
+const STATUS_COLOR = { Layak: "#2867B2", "Cukup Layak": "#E3A72F", "Prioritas Perbaikan": "#E34F55" };
+const validScore = (f) => f.properties.Skor_IKLP !== null && f.properties.Skor_IKLP !== "" && Number.isFinite(Number(f.properties.Skor_IKLP));
+const rankedAll = () => areas().filter(validScore).sort((a, b) => Number(b.properties.Skor_IKLP) - Number(a.properties.Skor_IKLP));
+const mapLink = (name) => `peta.html?kawasan=${encodeURIComponent(name)}`;
+const nextTick = () => new Promise((r) => setTimeout(r, 0));
+const AN_CACHE = new Map();
+function analysisCached(f) {
+  const k = f.properties.Name;
+  if (!AN_CACHE.has(k)) AN_CACHE.set(k, analysis(f));
+  return AN_CACHE.get(k);
+}
+function onceVisible(el, fn, rootMargin = "0px 0px -8% 0px") {
+  if (!el) return;
+  if (!("IntersectionObserver" in window)) return fn();
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) { io.disconnect(); fn(); }
+  }, { rootMargin });
+  io.observe(el);
+}
+const countNums = (root) => $$("[data-num]", root).forEach((el) => countUp(el, 1.2));
+const refreshScroll = () => { try { window.ScrollTrigger?.refresh(); } catch {} };
+
+/* Gagal memuat: ganti skeleton dengan pesan + tombol coba lagi (bukan layar kosong) */
+function showLoadError() {
+  $$("[data-skeleton]").forEach((host) => {
+    host.removeAttribute("data-skeleton");
+    host.innerHTML = '<div class="zx-error" role="alert"><b>Data belum bisa dimuat</b><p>Periksa koneksi internet, lalu coba lagi.</p><button type="button" class="zx-retry">Coba lagi</button></div>';
+  });
+  $$(".zx-retry").forEach((b) => b.addEventListener("click", () => location.reload()));
+  $$(".chart-area.is-loading").forEach((c) => c.classList.remove("is-loading"));
+}
+
+/* ---------- Beranda: peringkat 10 perumahan ---------- */
+function initHomeRanking() {
+  const host = $("#homeRanking");
+  if (!host) return;
+  const list = rankedAll();
+  host.removeAttribute("data-skeleton");
+  host.innerHTML = list.map((f, i) => {
+    const p = f.properties, score = Number(p.Skor_IKLP);
+    const c = STATUS_COLOR[p.Status_IKL] || "#94A3B8";
+    return `<li><a class="zx-rank-row" href="${mapLink(p.Name)}" style="--c:${c};--w:${Math.max(1.5, Math.min(100, score * 100)).toFixed(1)}%" aria-label="Peringkat ${i + 1}: ${esc(p.Name)}, skor ${fmt(score, 3)}, ${esc(p.Status_IKL || "belum dinilai")}. Buka di peta">
+      <span class="zx-rank-n">${i + 1}</span>
+      <span class="zx-rank-name">${esc(p.Name)}<small>${esc(p.Status_IKL || "Belum dinilai")}</small></span>
+      <span class="zx-rank-track" aria-hidden="true"><i></i></span>
+      <b class="zx-rank-score" data-num>${fmt(score, 3)}</b></a></li>`;
+  }).join("");
+  const rows = $$(".zx-rank-row", host);
+  onceVisible(host, () => {
+    rows.forEach((r, i) => setTimeout(() => r.classList.add("is-in"), REDUCE ? 0 : i * 70));
+    countNums(host);
+  });
+  refreshScroll();
+}
+
+/* ---------- Beranda: temuan utama (dihitung dari data) ---------- */
+async function initHomeFindings() {
+  const host = $("#homeFindings");
+  if (!host) return;
+  const rows = [];
+  for (const f of areas()) { rows.push([f, analysisCached(f)]); await nextTick(); }
+  const total = rows.length, cards = [];
+  const names = (arr, n = 3) => { const s = arr.slice(0, n).map((x) => x.properties.Name); return s.join(", ") + (arr.length > n ? ` dan ${arr.length - n} lainnya` : ""); };
+  const noTrash = rows.filter(([, a]) => a.c["Tempat Sampah"] === 0).map(([f]) => f);
+  if (noTrash.length) {
+    cards.push({ k: "Belum ada tempat sampah", n: fmt(noTrash.length, 0), u: `dari ${total} perumahan`, t: `Tidak ada titik tempat sampah di dalam batas ${names(noTrash)}.`, link: noTrash[0].properties.Name });
+  } else {
+    const fewest = [...rows].sort((x, y) => x[1].c["Tempat Sampah"] - y[1].c["Tempat Sampah"])[0];
+    cards.push({ k: "Tempat sampah paling sedikit", n: fmt(fewest[1].c["Tempat Sampah"], 0), u: "titik", t: `${fewest[0].properties.Name} punya titik tempat sampah paling sedikit di antara ${total} perumahan.`, link: fewest[0].properties.Name });
+  }
+  const lowest = (key) => rows.filter(([, a]) => a[key] && Number.isFinite(a[key].pct) && !a[key].calculationError).sort((x, y) => x[1][key].pct - y[1][key].pct)[0];
+  const ld = lowest("dr"), lt = lowest("tr");
+  if (ld) cards.push({ k: "Jangkauan drainase terendah", n: fmt(ld[1].dr.pct, 1), u: "% luas kawasan", t: `${ld[0].properties.Name}: hanya sebagian kecil wilayahnya berada dalam radius 50 m dari drainase.`, link: ld[0].properties.Name });
+  if (lt) cards.push({ k: "Jangkauan tempat sampah terendah", n: fmt(lt[1].tr.pct, 1), u: "% luas kawasan", t: `${lt[0].properties.Name}: wilayah di luar radius 50 m dari tempat sampah paling luas.`, link: lt[0].properties.Name });
+  const prio = areas().filter((f) => f.properties.Status_IKL === "Prioritas Perbaikan");
+  cards.push({ k: "Berstatus prioritas perbaikan", n: fmt(prio.length, 0), u: `dari ${total} perumahan`, t: prio.length ? `${names(prio)}.` : "Tidak ada perumahan yang berstatus prioritas perbaikan.", link: prio[0]?.properties.Name });
+  const zones = DATA.priority.features.filter((z) => Number.isFinite(Number(z.properties.Luas_Zon_H)));
+  if (zones.length) {
+    const z = [...zones].sort((a, b) => Number(b.properties.Luas_Zon_H) - Number(a.properties.Luas_Zon_H))[0];
+    let where = null;
+    try { const pt = turf.pointOnFeature(z); where = areas().find((r) => turf.booleanPointInPolygon(pt, r)); } catch {}
+    cards.push({ k: "Zona kebutuhan terluas", n: fmt(z.properties.Luas_Zon_H, 2), u: "hektare", t: `${z.properties.Prioritas || z.properties.Name || "Zona kebutuhan"}${where ? `, di ${where.properties.Name}` : ""}.`, link: where?.properties.Name });
+  }
+  const rk = rankedAll();
+  if (rk.length > 1) {
+    const hi = rk[0], lo = rk[rk.length - 1], gap = Number(hi.properties.Skor_IKLP) - Number(lo.properties.Skor_IKLP);
+    cards.push({ k: "Selisih skor tertinggi dan terendah", n: fmt(gap, 3), u: "poin skor", t: `${hi.properties.Name} (${fmt(hi.properties.Skor_IKLP, 3)}) dibanding ${lo.properties.Name} (${fmt(lo.properties.Skor_IKLP, 3)}).`, link: hi.properties.Name });
+  }
+  host.removeAttribute("data-skeleton");
+  host.innerHTML = cards.map((c) => {
+    const inner = `<span class="zx-find-k">${esc(c.k)}</span><b class="zx-find-n"><span data-num>${esc(c.n)}</span><small>${esc(c.u)}</small></b><p>${esc(c.t)}</p>${c.link ? '<span class="zx-find-go">Lihat di peta <i aria-hidden="true">→</i></span>' : ""}`;
+    return c.link ? `<a class="zx-find-card" href="${mapLink(c.link)}">${inner}</a>` : `<div class="zx-find-card">${inner}</div>`;
+  }).join("");
+  onceVisible(host, () => countNums(host));
+  refreshScroll();
+}
+
+/* ---------- Beranda: slider sebelum/sesudah jangkauan ---------- */
+function initBeforeAfter() {
+  const stage = $("#baStage");
+  if (!stage || !window.L) return;
+  const range = $("#baRange"), grip = $("#baGrip"), sel = $("#baRegion");
+  const baseOpts = { zoomControl: false, attributionControl: false, scrollWheelZoom: false, doubleClickZoom: true, zoomSnap: 0.25, zoomDelta: 0.5, dragging: !L.Browser.mobile, keyboard: true };
+  const base = L.map("baMapBase", baseOpts);
+  const over = L.map("baMapOver", { zoomControl: false, attributionControl: false, scrollWheelZoom: false, dragging: false, touchZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomSnap: 0.25, zoomDelta: 0.5 });
+  const bounds = L.geoJSON(DATA.score).getBounds();
+  /* Leaflet butuh tampilan awal sebelum layer vektor ditambahkan */
+  base.fitBounds(bounds.pad(0.06), { animate: false });
+  over.setView(base.getCenter(), base.getZoom(), { animate: false });
+  const tiles = satLayer().addTo(base);
+  satLayer().addTo(over);
+  const outline = { color: "#ffffff", weight: 1.6, fillOpacity: 0, opacity: 0.9, interactive: false };
+  [base, over].forEach((m) => {
+    L.geoJSON(DATA.score, { style: outline, interactive: false }).addTo(m);
+    DATA.points.features.forEach((f) => {
+      const [lng, lat] = f.geometry.coordinates;
+      const col = (CATS[f.properties.Name] || CATS.Pohon).color;
+      L.circleMarker([lat, lng], { radius: 3.4, color: "#fff", weight: 1, fillColor: col, fillOpacity: 1, interactive: false }).addTo(m);
+    });
+  });
+  const sty = (c, o = 0.34) => ({ color: c, weight: 1, fillColor: c, fillOpacity: o, interactive: false });
+  L.geoJSON(DATA.drainBuffer, { style: sty("#2f6f9f") }).addTo(over);
+  L.geoJSON(DATA.trashBuffer, { style: sty("#c9432f") }).addTo(over);
+  L.geoJSON(DATA.priority, { style: { color: "#e08a1e", weight: 1.5, dashArray: "5 4", fillColor: "#f0a43a", fillOpacity: 0.45, interactive: false } }).addTo(over);
+  const sync = () => over.setView(base.getCenter(), base.getZoom(), { animate: false });
+  base.on("move zoom viewreset", sync);
+  const fit = (b, animate = false) => { base.fitBounds(b, { animate: animate && !REDUCE, padding: [14, 14] }); if (!animate || REDUCE) sync(); };
+  fit(bounds.pad(0.06));
+  setTimeout(() => { base.invalidateSize(); over.invalidateSize(); fit(bounds.pad(0.06)); }, 350);
+  tiles.once("load", () => stage.classList.remove("is-loading"));
+  setTimeout(() => stage.classList.remove("is-loading"), 6000);
+  /* pilih kawasan */
+  const byName = {};
+  areas().forEach((f) => {
+    byName[f.properties.Name] = f;
+    sel.insertAdjacentHTML("beforeend", `<option value="${esc(f.properties.Name)}">${esc(f.properties.Name)}</option>`);
+  });
+  sel.addEventListener("change", () => {
+    const f = byName[sel.value];
+    fit(f ? L.geoJSON(f).getBounds().pad(0.35) : bounds.pad(0.06), true);
+  });
+  /* tombol zoom (peta bawah ada di bawah lapisan atas, jadi kontrol dibuat sendiri) */
+  stage.querySelector("[data-ba-zoom='in']")?.addEventListener("click", () => base.zoomIn());
+  stage.querySelector("[data-ba-zoom='out']")?.addEventListener("click", () => base.zoomOut());
+  /* slider */
+  const setCut = (v) => {
+    v = Math.max(0, Math.min(100, v));
+    stage.style.setProperty("--cut", v + "%");
+    range.value = String(v);
+  };
+  range.addEventListener("input", () => setCut(Number(range.value)));
+  let drag = false;
+  const pos = (e) => { const r = stage.getBoundingClientRect(); setCut(((e.clientX - r.left) / r.width) * 100); };
+  grip.addEventListener("pointerdown", (e) => { drag = true; grip.setPointerCapture(e.pointerId); e.preventDefault(); });
+  grip.addEventListener("pointermove", (e) => { if (drag) pos(e); });
+  grip.addEventListener("pointerup", () => { drag = false; });
+  grip.addEventListener("pointercancel", () => { drag = false; });
+  setCut(50);
+  maps.beforeAfter = base;
+}
+
+/* ---------- Peta: bandingkan dua perumahan ---------- */
+function initCompareTwo() {
+  const A = $("#cmpA"), B = $("#cmpB"), out = $("#cmpResult");
+  if (!A || !B || !out) return;
+  const ranked = rankedAll();
+  if (ranked.length < 2) { out.innerHTML = '<p class="zx-cmp-note">Data belum cukup untuk membandingkan.</p>'; return; }
+  const opts = ranked.map((f) => `<option value="${esc(f.properties.Name)}">${esc(f.properties.Name)}</option>`).join("");
+  A.innerHTML = opts; B.innerHTML = opts;
+  A.value = ranked[0].properties.Name;
+  B.value = ranked[ranked.length - 1].properties.Name;
+  let token = 0;
+  async function render() {
+    const t = ++token;
+    const fa = regionByName(A.value), fb = regionByName(B.value);
+    if (!fa || !fb) return;
+    if (fa === fb) { out.innerHTML = '<p class="zx-cmp-note">Pilih dua perumahan yang berbeda untuk dibandingkan.</p>'; return; }
+    out.innerHTML = '<div class="zx-skel zx-skel-card"></div>';
+    await nextTick(); await nextTick();
+    const a = analysisCached(fa), b = analysisCached(fb);
+    if (t !== token) return;
+    const pct = (x) => (x && Number.isFinite(x.pct) && !x.calculationError ? x.pct : null);
+    const defs = [
+      { k: "Skor kualitas lingkungan", a: Number(a.p.Skor_IKLP), b: Number(b.p.Skor_IKLP), f: (v) => fmt(v, 3), max: 1, win: true },
+      { k: "Total fasilitas", a: a.pts.length, b: b.pts.length, f: (v) => fmt(v, 0), win: true },
+      { k: "Pohon", a: a.c.Pohon, b: b.c.Pohon, f: (v) => fmt(v, 0), win: true },
+      { k: "Drainase", a: a.c.Drainase, b: b.c.Drainase, f: (v) => fmt(v, 0), win: true },
+      { k: "Tempat sampah", a: a.c["Tempat Sampah"], b: b.c["Tempat Sampah"], f: (v) => fmt(v, 0), win: true },
+      { k: "Jangkauan drainase", a: pct(a.dr), b: pct(b.dr), f: (v) => fmt(v, 1) + "%", max: 100, win: true },
+      { k: "Jangkauan tempat sampah", a: pct(a.tr), b: pct(b.tr), f: (v) => fmt(v, 1) + "%", max: 100, win: true },
+      { k: "Luas kawasan", a: a.area / 10000, b: b.area / 10000, f: (v) => fmt(v, 2) + " ha", win: false },
+    ];
+    let wa = 0, wb = 0;
+    const rowsHtml = defs.map((d) => {
+      const has = Number.isFinite(d.a) && Number.isFinite(d.b);
+      const mx = d.max || Math.max(d.a || 0, d.b || 0, 1e-9);
+      const better = d.win && has && d.a !== d.b ? (d.a > d.b ? "a" : "b") : "";
+      if (better === "a") wa++; if (better === "b") wb++;
+      const side = (who, v) => `<div class="zx-cmp-side is-${who}${better === who ? " is-better" : ""}" data-name="${esc(who === "a" ? fa.properties.Name : fb.properties.Name)}"><b>${Number.isFinite(v) ? d.f(v) : "—"}</b><span class="zx-cmp-bar" aria-hidden="true"><i style="--w:${Number.isFinite(v) ? Math.max(1.5, Math.min(100, (v / mx) * 100)).toFixed(1) : 0}%"></i></span>${better === who ? '<em class="zx-cmp-tag">lebih baik</em>' : ""}</div>`;
+      return `<div class="zx-cmp-row"><div class="zx-cmp-k">${d.k}</div>${side("a", d.a)}${side("b", d.b)}</div>`;
+    }).join("");
+    const head = (f, who) => `<div class="zx-cmp-head is-${who}"><b>${esc(f.properties.Name)}</b><span class="zx-chip" style="--c:${STATUS_COLOR[f.properties.Status_IKL] || "#94A3B8"}">${esc(f.properties.Status_IKL || "Belum dinilai")}</span><button type="button" class="text-button" data-cmp-open="${esc(f.properties.Name)}">Lihat di peta</button></div>`;
+    const total = wa + wb;
+    const sum = !total ? "Kedua perumahan imbang pada indikator yang dibandingkan."
+      : `${esc(fa.properties.Name)} lebih baik di ${wa} indikator, ${esc(fb.properties.Name)} di ${wb} indikator${defs.filter((d) => d.win).length > total ? ", sisanya imbang atau belum tersedia" : ""}.`;
+    out.innerHTML = `<p class="zx-cmp-sum">${sum}</p><div class="zx-cmp-table"><div class="zx-cmp-row is-head"><div class="zx-cmp-k" aria-hidden="true"></div>${head(fa, "a")}${head(fb, "b")}</div>${rowsHtml}</div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => $(".zx-cmp-table", out)?.classList.add("is-in")));
+  }
+  A.addEventListener("change", render);
+  B.addEventListener("change", render);
+  $("#cmpSwap")?.addEventListener("click", () => { const t = A.value; A.value = B.value; B.value = t; render(); });
+  out.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cmp-open]");
+    if (!btn) return;
+    const f = regionByName(btn.dataset.cmpOpen);
+    if (!f) return;
+    $("#mapRegion").value = f.properties.Name;
+    $("#mapRegion").dispatchEvent(new Event("change"));
+    $(".map-app-shell")?.scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "start" });
+  });
+  onceVisible(out, render, "0px 0px 200px 0px");
+}
+
 function initMotion() {
   const page = document.body.dataset.page;
   const hasGsap = !!(window.gsap && window.ScrollTrigger);
@@ -597,11 +824,11 @@ function initNav() {
       .format(new Date())
       .toUpperCase();
 }
-function markerIcon(category) {
+function markerIcon(category, hasPhoto = false) {
   const c = CATS[category] || CATS.Pohon;
   return L.divIcon({
     className: "",
-    html: `<div class="facility-marker ${c.class}">${c.icon}</div>`,
+    html: `<div class="facility-marker ${c.class}${hasPhoto ? " has-photo" : ""}">${c.icon}</div>`,
     iconSize: [34, 34],
     iconAnchor: [17, 17],
     popupAnchor: [0, -14],
@@ -790,6 +1017,11 @@ function initHome() {
   });
   makeMap("homeMap", true);
   initStoryContent();
+  /* tiap fitur baru diisolasi: satu galat tidak boleh mematikan fitur lain */
+  const safe = (fn) => { try { fn(); } catch (e) { console.error("[ZonaHuni]", fn.name, e); } };
+  safe(initHomeRanking);
+  safe(initBeforeAfter);
+  initHomeFindings().catch((e) => { console.error("[ZonaHuni] initHomeFindings", e); });
 }
 function initMapComparison() {
   if (window.Chart) {
@@ -812,6 +1044,8 @@ function initMapComparison() {
     highest = fs[fs.length - 1];
   $("#mapOverviewStats").innerHTML =
     `<div class="overview-stat"><small>Jumlah kawasan</small><b>${areas().length}</b><span>perumahan terdata</span></div><div class="overview-stat"><small>Total fasilitas</small><b>${total}</b><span>seluruh titik survei</span></div><div class="overview-stat"><small>Skor terendah</small><b>${fmt(lowest.properties.Skor_IKLP, 3)}</b><span>${esc(lowest.properties.Name)}</span></div><div class="overview-stat"><small>Skor tertinggi</small><b>${fmt(highest.properties.Skor_IKLP, 3)}</b><span>${esc(highest.properties.Name)}</span></div>`;
+  onceVisible($("#mapOverviewStats"), () => $$("#mapOverviewStats b").forEach((b) => countUp(b, 1.1)));
+  $$(".chart-area.is-loading").forEach((c) => c.classList.remove("is-loading"));
   const scoreCtx = $("#mapScoreChart"),
     facilityCtx = $("#mapFacilityChart");
   if (window.Chart && scoreCtx) {
@@ -892,6 +1126,7 @@ function initMapComparison() {
         return `<tr data-compare-region="${esc(f.properties.Name)}"><td><button class="table-region-link" data-open-region="${esc(f.properties.Name)}">${esc(f.properties.Name)}</button></td><td>${fmt(f.properties.Skor_IKLP, 3)}</td><td>${esc(f.properties.Status_IKL || "—")}</td><td>${c.Pohon}</td><td>${c.Drainase}</td><td>${c["Tempat Sampah"]}</td></tr>`;
       })
       .join("")}</tbody></table>`;
+  try { initCompareTwo(); } catch (e) { console.error("[ZonaHuni] initCompareTwo", e); }
   $$("#mapComparisonTable [data-open-region]").forEach((b) =>
     b.addEventListener("click", () => {
       const f = regionByName(b.dataset.openRegion);
@@ -962,6 +1197,7 @@ function initMapPage() {
   $("#trashCount").textContent =
     DATA.points.features.filter((f) => f.properties.Name === "Tempat Sampah")
       .length + " lokasi";
+  const markerRefs = [];
   let selectedName = null,
     regionLayer = null,
     isStreet = false,
@@ -1208,12 +1444,42 @@ function initMapPage() {
       <p>Pilih kawasan ini untuk melihat hasil pengukuran dan penjelasan lebih lengkap.</p>
     </div>`;
   }
+  /* Kartu hover kawasan (hanya perangkat dengan kursor; di layar sentuh tetap lewat klik) */
+  const hoverEl = $("#regionHover");
+  const hoverInfo = new Map();
+  const hoverData = (f) => {
+    const k = f.properties.Name;
+    if (!hoverInfo.has(k)) hoverInfo.set(k, counts(pointsIn(f)));
+    return hoverInfo.get(k);
+  };
+  function showHover(f, e) {
+    if (!hoverEl || !CAN_HOVER) return;
+    const p = f.properties, c = hoverData(f), rank = validScoreAreas().includes(f) ? rankOf(f) : null;
+    const col = STATUS_COLORS[p.Status_IKL] || "#94A3B8";
+    hoverEl.innerHTML = `<b>${esc(p.Name)}</b><span class="zx-chip" style="--c:${col}">${esc(p.Status_IKL || "Belum dinilai")}</span>
+      <dl><div><dt>Skor</dt><dd>${fmt(p.Skor_IKLP, 3)}</dd></div><div><dt>Peringkat</dt><dd>${rank ? rank + " dari " + validScoreAreas().length : "—"}</dd></div>
+      <div><dt>Pohon</dt><dd>${c.Pohon}</dd></div><div><dt>Drainase</dt><dd>${c.Drainase}</dd></div><div><dt>Tempat sampah</dt><dd>${c["Tempat Sampah"]}</dd></div></dl>
+      <small>Klik untuk detail</small>`;
+    hoverEl.hidden = false;
+    moveHover(e);
+  }
+  function moveHover(e) {
+    if (!hoverEl || hoverEl.hidden || !e?.containerPoint) return;
+    const W = el.clientWidth, H = el.clientHeight, w = hoverEl.offsetWidth, h = hoverEl.offsetHeight;
+    let x = e.containerPoint.x + 18, y = e.containerPoint.y + 14;
+    if (x + w > W - 8) x = e.containerPoint.x - w - 18;
+    if (y + h > H - 8) y = e.containerPoint.y - h - 14;
+    hoverEl.style.transform = `translate(${Math.max(8, x) + el.offsetLeft}px, ${Math.max(8, y) + el.offsetTop}px)`;
+  }
+  const hideHover = () => { if (hoverEl) hoverEl.hidden = true; };
+  map.on("movestart zoomstart click", hideHover);
   regionLayer = L.geoJSON(DATA.score, {
     pane: "zonePane",
     style: regionStyle,
     onEachFeature: (f, l) => {
-      l.on("mouseover", () => { if (f.properties.Name !== selectedName) l.setStyle({ fillOpacity: 0.48, weight: 2.8 }); });
-      l.on("mouseout", () => l.setStyle(regionStyle(f)));
+      l.on("mouseover", (e) => { if (f.properties.Name !== selectedName) l.setStyle({ fillOpacity: 0.48, weight: 2.8 }); showHover(f, e); });
+      l.on("mousemove", moveHover);
+      l.on("mouseout", () => { l.setStyle(regionStyle(f)); hideHover(); });
       l.bindTooltip(esc(f.properties.Name), {
         pane: "zoneTooltipPane",
         permanent: true,
@@ -1313,6 +1579,7 @@ function initMapPage() {
         pane: "facilityPane",
         pointToLayer: (f, ll) => L.marker(ll, { icon: markerIcon(category), pane: "facilityPane" }),
         onEachFeature: (f, l) => {
+          markerRefs.push({ l, category, fid: String(f.properties.FID) });
           const region = areas().find((r) => {
             try {
               return turf.booleanPointInPolygon(f, r);
@@ -1361,6 +1628,13 @@ function initMapPage() {
   layers.trees = pointLayer("Pohon").addTo(map);
   layers.drains = pointLayer("Drainase").addTo(map);
   layers.trash = pointLayer("Tempat Sampah").addTo(map);
+  /* Marker berdenyut untuk fasilitas yang sudah punya foto (data foto yang sama dengan galeri) */
+  publicPhotoRowsPromise?.then((rows) => {
+    const withPhoto = new Set(rows.filter((r) => r.object_type === "facility" && r.storage_path).map((r) => String(r.object_id)));
+    let n = 0;
+    markerRefs.forEach(({ l, category, fid }) => { if (withPhoto.has(fid)) { l.setIcon(markerIcon(category, true)); n++; } });
+    if (n) { const lg = $("#legendPhoto"); if (lg) lg.hidden = false; }
+  }).catch(() => {});
   layers.drainBuffer = L.geoJSON(DATA.drainBuffer, {
     pane: "bufferPane",
     onEachFeature: (f, l) => l.on("click", () => {
@@ -1464,6 +1738,11 @@ function initMapPage() {
     });
   });
   initMapComparison();
+  const wantedRegion = new URLSearchParams(location.search).get("kawasan");
+  if (wantedRegion) {
+    const target = regionByName(wantedRegion);
+    if (target) setTimeout(() => selectRegion(target), 600);
+  }
   function selectRegion(f) {
     selectedName = f.properties.Name;
     renderPublicPhotoGallery({ kind: "region", feature: f });
@@ -1973,6 +2252,7 @@ async function init() {
     initMotion();
   } catch (e) {
     console.error(e);
+    showLoadError();
     toast(
       "Data tidak dapat dimuat. Jalankan melalui Live Server dan pastikan folder data tersedia.",
     );

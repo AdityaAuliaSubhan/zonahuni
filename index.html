@@ -229,6 +229,42 @@
         </p>
       </section>
 
+
+      <section class="zx-rank" id="peringkat" aria-labelledby="zxRankTitle">
+        <div class="zx-head">
+          <div>
+            <span class="eyebrow">Skor kualitas lingkungan</span>
+            <h2 id="zxRankTitle" data-split>Peringkat 10 perumahan</h2>
+          </div>
+          <p>
+            Semakin panjang batang, semakin tinggi skornya. Pilih satu
+            perumahan untuk langsung melihatnya di peta.
+          </p>
+        </div>
+        <ol class="zx-rank-list" id="homeRanking" data-skeleton>
+          <li class="zx-skel zx-skel-row"></li><li class="zx-skel zx-skel-row"></li><li class="zx-skel zx-skel-row"></li><li class="zx-skel zx-skel-row"></li><li class="zx-skel zx-skel-row"></li>
+        </ol>
+        <ul class="zx-rank-legend" aria-hidden="true">
+          <li><i style="--c:#2867B2"></i>Layak</li><li><i style="--c:#E3A72F"></i>Cukup layak</li><li><i style="--c:#E34F55"></i>Prioritas perbaikan</li>
+        </ul>
+      </section>
+
+      <section class="zx-find" id="temuan" aria-labelledby="zxFindTitle">
+        <div class="zx-head">
+          <div>
+            <span class="eyebrow">Dihitung langsung dari data</span>
+            <h2 id="zxFindTitle" data-split>Temuan utama</h2>
+          </div>
+          <p>
+            Angka di kartu ini dihitung ulang dari data setiap halaman dibuka,
+            bukan diketik manual.
+          </p>
+        </div>
+        <div class="zx-find-grid" id="homeFindings" data-skeleton>
+          <div class="zx-skel zx-skel-card"></div><div class="zx-skel zx-skel-card"></div><div class="zx-skel zx-skel-card"></div>
+        </div>
+      </section>
+
       <section
         class="story"
         id="jelajah"
@@ -328,6 +364,36 @@
             ></a>
           </li>
         </ol>
+      </section>
+
+      <section class="zx-ba" id="sebelum-sesudah" aria-labelledby="zxBaTitle">
+        <div class="zx-head">
+          <div>
+            <span class="eyebrow">Geser untuk membandingkan</span>
+            <h2 id="zxBaTitle" data-split>Sebelum dan sesudah jangkauan</h2>
+          </div>
+          <p>
+            Sisi kiri hanya menampilkan batas perumahan dan titik fasilitas.
+            Sisi kanan menambahkan area jangkauan 50 m dan zona kebutuhan.
+          </p>
+        </div>
+        <div class="zx-ba-tools">
+          <label for="baRegion">Perbesar ke</label>
+          <select id="baRegion"><option value="">Semua kawasan</option></select>
+        </div>
+        <div class="zx-ba-stage is-loading" id="baStage">
+          <div id="baMapBase" class="zx-ba-map" role="img" aria-label="Peta satelit perumahan. Geser penggeser di bawah untuk menampilkan area jangkauan dan zona kebutuhan."></div>
+          <div id="baMapOver" class="zx-ba-map zx-ba-over" aria-hidden="true"></div>
+          <div class="zx-ba-line" id="baLine"><button class="zx-ba-grip" id="baGrip" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-6 6 6 6M15 6l6 6-6 6"/></svg></button></div>
+          <div class="zx-ba-zoom"><button type="button" data-ba-zoom="in" aria-label="Perbesar peta">+</button><button type="button" data-ba-zoom="out" aria-label="Perkecil peta">−</button></div>
+          <span class="zx-ba-credit">Citra © Esri, Maxar, Earthstar Geographics</span>
+          <span class="zx-ba-tag is-left">Tanpa jangkauan</span>
+          <span class="zx-ba-tag is-right">Dengan jangkauan dan zona kebutuhan</span>
+        </div>
+        <input class="zx-ba-range" id="baRange" type="range" min="0" max="100" value="50" aria-label="Geser untuk mengganti tampilan peta sebelum dan sesudah jangkauan" />
+        <ul class="zx-ba-legend" aria-hidden="true">
+          <li><i style="--c:#2f6f9f"></i>Jangkauan drainase</li><li><i style="--c:#c9432f"></i>Jangkauan tempat sampah</li><li><i style="--c:#f0a43a"></i>Zona kebutuhan</li>
+        </ul>
       </section>
 
       <section class="method" id="cara-hitung">
